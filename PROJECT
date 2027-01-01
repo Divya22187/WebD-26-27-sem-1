@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crown Cart - Royal Store</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Lora:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: dark; --bg:#1b0b2e; --card:#2a1445; --gold:#e8c265; --text:#f6eedc; --wine:#7a1f4b; }
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { font-family:Lora, Georgia, serif; background:var(--bg); color:var(--text); }
+h1,h2,h3,.logo { font-family:Cinzel, Georgia, serif; color:var(--gold); }
+nav { position:sticky; top:0; z-index:5; display:flex; justify-content:space-between; align-items:center; padding:14px 6%; background:#12061f; border-bottom:2px solid var(--gold); }
+.logo { font-size:1.5rem; }
+button, input, select, textarea { font:inherit; }
+.btn { background:linear-gradient(110deg,#b88a2c,#f7df8f,#b88a2c); background-size:200%; color:#1b0b2e; border:0; border-radius:30px; padding:10px 22px; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; transition:background-position .4s, transform .2s; }
+.btn:hover { background-position:100%; transform:scale(1.05); }
+.bump { animation:bump .4s; }
+@keyframes bump { 50% { transform:scale(1.25); } }
+
+.hero { text-align:center; padding:90px 6%; background:radial-gradient(circle at top, var(--wine), var(--bg) 70%); }
+.hero div { font-size:4rem; animation:float 3s ease-in-out infinite; }
+.hero h1 { font-size:clamp(2.2rem,7vw,4.2rem); background:linear-gradient(90deg,#b88a2c,#fff3c4,#b88a2c); background-size:200%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:shine 4s linear infinite; }
+.hero p { margin:12px 0 26px; }
+@keyframes float { 50% { transform:translateY(-14px); } }
+@keyframes shine { to { background-position:200%; } }
+
+main { padding:50px 6%; }
+.tools { display:flex; flex-wrap:wrap; gap:12px; margin:22px 0; }
+input, select, textarea { padding:10px 14px; border-radius:8px; border:1px solid var(--gold); background:var(--card); color:var(--text); }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:22px; }
+.card { background:var(--card); border:1px solid #e8c26555; border-radius:90px 90px 14px 14px; padding:28px 16px 20px; text-align:center; animation:rise .6s both; transition:transform .3s, box-shadow .3s; }
+.card:hover { transform:translateY(-8px); box-shadow:0 0 24px #e8c26566; }
+.icon { font-size:4.5rem; transition:transform .4s; }
+.card:hover .icon { transform:scale(1.15) rotate(-6deg); }
+.price { display:block; margin:8px 0 14px; font-size:1.2rem; }
+@keyframes rise { from { opacity:0; transform:translateY(30px); } }
+
+#drawer { position:fixed; z-index:10; top:0; right:0; width:min(380px,100%); height:100%; overflow-y:auto; padding:24px; background:#12061f; border-left:2px solid var(--gold); transform:translateX(100%); visibility:hidden; transition:.4s; }
+#drawer.open { transform:none; visibility:visible; }
+.row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 0; border-bottom:1px solid #e8c26533; }
+.qty { background:var(--card); color:var(--gold); border:1px solid var(--gold); width:30px; height:30px; border-radius:50%; cursor:pointer; }
+#total { margin:18px 0; }
+form { display:grid; gap:10px; }
+#toast { position:fixed; z-index:20; left:50%; bottom:24px; transform:translate(-50%,150px); background:var(--gold); color:#1b0b2e; padding:12px 24px; border-radius:30px; transition:.4s; visibility:hidden; }
+#toast.show { transform:translate(-50%,0); visibility:visible; }
+footer { text-align:center; padding:26px; border-top:2px solid var(--gold); }
+@media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="logo">👑 Crown Cart</span>
+  <button class="btn" id="cartBtn">Cart (<span id="count">0</span>)</button>
+</nav>
+
+<header class="hero">
+  <div>👑</div>
+  <h1>Shop like royalty</h1>
+  <p>Jewellery, attire and treasures for your own darbar.</p>
+  <a class="btn" href="#shop">Explore the collection</a>
+</header>
+
+<main id="shop">
+  <h2>Our collection</h2>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search products" aria-label="Search products">
+    <select id="filter" aria-label="Category">
+      <option>All</option><option>Jewellery</option><option>Fashion</option><option>Decor</option>
+    </select>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<aside id="drawer">
+  <div class="row"><h2>Your cart</h2><button class="qty" id="close" aria-label="Close cart">✕</button></div>
+  <div id="items"></div>
+  <h3 id="total"></h3>
+  <form id="checkout">
+    <input placeholder="Full name" required>
+    <input placeholder="10-digit mobile number" pattern="[0-9]{10}" required>
+    <textarea placeholder="Delivery address" required></textarea>
+    <select><option>Cash on delivery</option><option>UPI (demo)</option></select>
+    <button class="btn">Place order</button>
+  </form>
+</aside>
+
+<div id="toast" role="status"></div>
+<footer>Crown Cart Royal Store. A demo college project.</footer>
+
+<script>
+const products = [
+  ["Kundan Necklace", 2499, "Jewellery", "📿"],
+  ["Royal Ring", 1299, "Jewellery", "💍"],
+  ["Silk Saree", 3499, "Fashion", "🥻"],
+  ["Designer Kurta", 1599, "Fashion", "👘"],
+  ["Mojari Shoes", 999, "Fashion", "🥿"],
+  ["Royal Watch", 2999, "Fashion", "⌚"],
+  ["Brass Diya", 499, "Decor", "🪔"],
+  ["Antique Vase", 1899, "Decor", "🏺"]
+];
+const $ = id => document.getElementById(id);
+let cart = {};
+try { cart = JSON.parse(localStorage.getItem("rajwada")) || {}; } catch (e) {}
+const money = n => "₹" + n.toLocaleString("en-IN");
+
+function showProducts() {
+  const q = $("search").value.toLowerCase();
+  const cat = $("filter").value;
+  $("grid").innerHTML = products.map((p, i) =>
+    (cat === "All" || p[2] === cat) && p[0].toLowerCase().includes(q)
+    ? `<article class="card" style="animation-delay:${i * 0.08}s">
+         <div class="icon">${p[3]}</div><h3>${p[0]}</h3>
+         <span class="price">${money(p[1])}</span>
+         <button class="btn" data-add="${i}">Add to cart</button>
+       </article>` : "").join("") || "<p>No products found. Try another search.</p>";
+}
+
+function showCart() {
+  let total = 0, count = 0;
+  $("items").innerHTML = Object.entries(cart).map(([i, q]) => {
+    const p = products[i];
+    total += p[1] * q; count += q;
+    return `<div class="row"><span>${p[3]} ${p[0]}<br>${money(p[1] * q)}</span>
+      <span><button class="qty" data-i="${i}" data-d="-1">−</button> ${q}
+      <button class="qty" data-i="${i}" data-d="1">+</button></span></div>`;
+  }).join("") || "<p>Your cart is empty.</p>";
+  $("count").textContent = count;
+  $("total").textContent = "Total: " + money(total);
+  try { localStorage.setItem("rajwada", JSON.stringify(cart)); } catch (e) {}
+}
+
+function toast(msg) {
+  $("toast").textContent = msg;
+  $("toast").classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => $("toast").classList.remove("show"), 2200);
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.add) {
+    cart[b.dataset.add] = (cart[b.dataset.add] || 0) + 1;
+    showCart();
+    toast("Added to cart");
+    $("cartBtn").classList.remove("bump");
+    void $("cartBtn").offsetWidth;
+    $("cartBtn").classList.add("bump");
+  }
+  if (b.dataset.d) {
+    const i = b.dataset.i;
+    cart[i] += Number(b.dataset.d);
+    if (cart[i] <= 0) delete cart[i];
+    showCart();
+  }
+  if (b.id === "cartBtn") $("drawer").classList.add("open");
+  if (b.id === "close") $("drawer").classList.remove("open");
+});
+
+$("search").addEventListener("input", showProducts);
+$("filter").addEventListener("change", showProducts);
+$("checkout").addEventListener("submit", e => {
+  e.preventDefault();
+  if (!Object.keys(cart).length) return toast("Add a product first");
+  cart = {};
+  showCart();
+  e.target.reset();
+  $("drawer").classList.remove("open");
+  toast("👑 Demo order placed. Thank you!");
+});
+
+showProducts();
+showCart();
+</script>
+</body>
+</html>
